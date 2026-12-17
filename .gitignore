@@ -1,0 +1,29 @@
+# Gradle
+.gradle/
+build/
+out/
+
+# IDE
+.idea/
+*.iml
+.vscode/
+.eclipse/
+.settings/
+.classpath
+.project
+
+# Local run / test worlds
+run/
+runs/
+
+# Local exported data
+maidevasion_exports/
+logs/
+*.log
+
+# Generated resources (if data gen is used)
+src/generated/resources/
+
+# OS files
+.DS_Store
+Thumbs.db
