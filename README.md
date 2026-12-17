@@ -129,10 +129,10 @@ MaidEvasion 本身不实现伤害取消、无敌帧或特效，所有防守动�
    可用 Gradle 属性覆盖：
 
 ```powershell
-gradle build --profile --console=plain -Ptlm_jar_path="D:\path\to\touhoulittlemaid-1.5.4-neoforge-mc1.21.1.jar"
+.\gradlew.bat build --profile --console=plain -Ptlm_jar_path="D:\path\to\touhoulittlemaid-1.5.4-neoforge-mc1.21.1.jar"
 ```
 
-开发使用 Gradle 9.x（9.5.1）与 NeoForge ModDevGradle。产物：`build/libs/maidevasion-0.1.0.jar`。
+Linux/macOS 使用 `./gradlew build --profile --console=plain`。仓库包含 Gradle Wrapper（Gradle 9.5.1）与 NeoForge ModDevGradle。产物：`build/libs/maidevasion-0.1.0.jar`。
 开发任务：`runClient` / `runServer` / `runData`。
 
 ## 兼容性与已知限制
