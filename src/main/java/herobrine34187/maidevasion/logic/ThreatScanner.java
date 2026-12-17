@@ -53,6 +53,7 @@ public final class ThreatScanner {
             rt.ruleB = null;
             rt.rulePathA = Double.NaN;
             rt.rulePathB = Double.NaN;
+            java.util.Arrays.fill(rt.topCandidates, null);
             pruneTracks(rt, now);
             return;
         }
@@ -83,6 +84,10 @@ public final class ThreatScanner {
         }
         // Rule step 5 uses straight-line nearest / second nearest, then compares their path distances.
         // 规则第 5 步取直线最近/次近，再比较各自路径距离。
+        java.util.Arrays.fill(rt.topCandidates, null);
+        for (int i = 0; i < top.size() && i < rt.topCandidates.length; i++) {
+            rt.topCandidates[i] = top.get(i).uuid;
+        }
         Candidate rule0 = top.get(0);
         rt.ruleA = rule0.uuid;
         rt.rulePathA = rule0.pathDist;

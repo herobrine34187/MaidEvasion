@@ -75,7 +75,10 @@ public final class FeatureBuilder {
         f[7] = clamp01(mob.getTicksUsingItem() / 40.0F);
         f[8] = mob.swinging ? 1.0F : 0.0F;
         f[9] = clamp01(mob.swingTime / 10.0F);
-        f[10] = AttackStateReader.flags(mob) / 1023.0F;
+        // AttackStateReader uses bits up to 1024 (max sum 2047), so normalise by 2047 to keep the range [0,1].
+        // AttackStateReader 最大位为 1024（总上限 2047），按 2047 归一化以保持在 [0,1]。
+        // Fixed 2026-12-17:20-50 / 2026-12-17:20-50 修复。
+        f[10] = AttackStateReader.flags(mob) / 2047.0F;
         Pose[] poses = Pose.values();
         f[11] = poses.length > 0 ? mob.getPose().ordinal() / (float) poses.length : 0.0F;
         MobTrack track = rt.tracks.get(slot.uuid);

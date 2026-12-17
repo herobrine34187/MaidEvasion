@@ -24,6 +24,8 @@ public final class MaidRuntimeState {
     /** Straight-line nearest/second nearest (melee rule step 5) with their path distances. / 直线最近/次近（近战规则第 5 步）及其路径距离。 */
     public UUID ruleA;
     public UUID ruleB;
+    /** First five straight-nearest hostile UUIDs from the last scan (top candidates for rule prediction). / 上次扫描直线最近的前五名敌人 UUID。 */
+    public final UUID[] topCandidates = new UUID[5];
     public double rulePathA = Double.NaN;
     public double rulePathB = Double.NaN;
     /** Long-term per-enemy history (keyed by enemy UUID). / 按敌人 UUID 记录的长期历史。 */
@@ -40,6 +42,18 @@ public final class MaidRuntimeState {
     public final List<Transition> replay = new ArrayList<>();
     public boolean trainingInFlight;
     public long lastTrainTick = Long.MIN_VALUE;
+    // Pending AI-initiated attempts for failed-attempt penalties. / AI 发起的待结算尝试（用于失败惩罚）。
+    // Added 2026-12-17:21-20 / 2026-12-17:21-20 新增。
+    public boolean parryAttemptActive;
+    public boolean parryAttemptSucceeded;
+    public float[] parryAttemptState;
+    public float parryAttemptCreditA = 0.5F;
+    public float parryAttemptCreditB = 0.5F;
+    public boolean rollAttemptActive;
+    public boolean rollAttemptSucceeded;
+    public float[] rollAttemptState;
+    public float rollAttemptCreditA = 0.5F;
+    public float rollAttemptCreditB = 0.5F;
 
     public MobTrack track(UUID id) {
         return tracks.computeIfAbsent(id, k -> new MobTrack());
@@ -54,11 +68,18 @@ public final class MaidRuntimeState {
         ruleB = null;
         rulePathA = Double.NaN;
         rulePathB = Double.NaN;
+        java.util.Arrays.fill(topCandidates, null);
         hasLastDecision = false;
         lastState = null;
         lastAction = 0;
         pendingReward = 0.0F;
         pendingAttackSourceId = null;
+        parryAttemptActive = false;
+        parryAttemptSucceeded = false;
+        parryAttemptState = null;
+        rollAttemptActive = false;
+        rollAttemptSucceeded = false;
+        rollAttemptState = null;
     }
 
     public void onTaskChanged(IMaidTask newTask) {
@@ -163,6 +184,8 @@ public final class MaidRuntimeState {
         public int lastAttackEventKind = 0;
         /** Tick interval between two consecutive same-kind attacks from this mob; default 20. / 该怪连续两次同种攻击间的 tick 差值；默认 20。 */
         public int sameAttackIntervalTicks = 20;
+        /** Continuous melee-range latch for first-contact prediction (true while inside melee range). / 近战范围连续锁存（在范围内时为 true）。 */
+        public boolean inMeleeRange;
     }
 
     /** One DQN transition (state, action, reward, next state) with per-slot credit weights. / 一条 DQN 经验，带槽位信用权重。 */

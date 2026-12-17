@@ -127,6 +127,14 @@ public final class EvasionEvents {
             return;
         }
         MaidRuntimeState rt = maid.getData(ModAttachments.RUNTIME.get());
+        // Mark the pending AI-initiated attempt as successful so its failed-attempt penalty is skipped.
+        // 标记待结算的 AI 尝试已成功，跳过对应的失败惩罚。
+        // Added 2026-12-17:21-20 / 2026-12-17:21-20 新增。
+        if (signal.kind() == StuntKind.PARRY && rt.parryAttemptActive) {
+            rt.parryAttemptSucceeded = true;
+        } else if (signal.kind() == StuntKind.DODGE && rt.rollAttemptActive) {
+            rt.rollAttemptSucceeded = true;
+        }
         float reward = MaidEvasionConfig.INSTANCE.rewardSuccess.get().floatValue();
         rt.addReward(reward);
         MaidEvasionData data = DefenseController.getData(maid);

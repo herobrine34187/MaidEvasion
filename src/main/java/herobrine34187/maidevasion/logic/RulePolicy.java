@@ -30,10 +30,30 @@ public final class RulePolicy {
         return (rt.rulePathB - rt.rulePathA) >= 1.0D;
     }
 
-    public static int choose(TaskMode mode, MaidRuntimeState rt) {
-        if (mode != TaskMode.MELEE || rt.hostileCount <= 0) {
+    /**
+     * Rule fallback gated by attack-precursor prediction: only act when the predicted hit is inside the
+     * parry window (8 ticks, physical attack and parry allowed) or the roll judgment window (4 ticks).
+     * 规则兜底由攻击前兆预测门控：只有预测命中落在弹反窗口（8 tick，物理且允许弹反）或翻滚判定帧（4 tick）内才出手。
+     * Changed 2026-12-17:21-35 / 2026-12-17:21-35 变更。
+     */
+    public static int choose(TaskMode mode, MaidRuntimeState rt, ThreatPredictor.Prediction prediction, long now) {
+        if (mode != TaskMode.MELEE || rt.hostileCount <= 0 || prediction == null) {
             return DefenseAction.WAIT;
         }
-        return parryAllowed(rt) ? DefenseAction.PARRY : DefenseAction.ROLL;
+        long ticks = prediction.ticksUntil(now);
+        if (ticks < 0L) {
+            return DefenseAction.WAIT;
+        }
+        if (prediction.parryable && parryAllowed(rt) && ticks <= 8L) {
+            return DefenseAction.PARRY;
+        }
+        if (ticks <= 4L) {
+            return DefenseAction.ROLL;
+        }
+        return DefenseAction.WAIT;
+    }
+
+    public static int choose(TaskMode mode, MaidRuntimeState rt) {
+        return choose(mode, rt, null, 0L);
     }
 }

@@ -89,6 +89,34 @@ public final class DefenseController {
         }
 
         float[] state = FeatureBuilder.build(level, maid, rt, now, mode);
+        // Resolve pending AI-initiated attempts before choosing this tick's action; an attempt that ended
+        // without its success signal gets a dedicated negative transition (attributed to that attempt's state/action).
+        // 在选择本 tick 动作前结算待处理的 AI 尝试；未收到成功信号就结束的尝试追加一条绑定该尝试状态/动作的负向经验。
+        // Added 2026-12-17:21-20 / 2026-12-17:21-20 新增。
+        if (maid.isAlive()) {
+            if (rt.parryAttemptActive && !CombatApi.isParryWindowOpen(maid)) {
+                boolean succeeded = rt.parryAttemptSucceeded;
+                rt.parryAttemptActive = false;
+                if (!succeeded) {
+                    addAttemptPenalty(rt, DefenseAction.PARRY, rt.parryAttemptState,
+                            rt.parryAttemptCreditA, rt.parryAttemptCreditB,
+                            cfg.penaltyFailedParry.get().floatValue(), state, data, cfg.maxReplaySize.get());
+                }
+                rt.parryAttemptSucceeded = false;
+                rt.parryAttemptState = null;
+            }
+            if (rt.rollAttemptActive && !CombatApi.isActionActive(maid)) {
+                boolean succeeded = rt.rollAttemptSucceeded;
+                rt.rollAttemptActive = false;
+                if (!succeeded) {
+                    addAttemptPenalty(rt, DefenseAction.ROLL, rt.rollAttemptState,
+                            rt.rollAttemptCreditA, rt.rollAttemptCreditB,
+                            cfg.penaltyFailedRoll.get().floatValue(), state, data, cfg.maxReplaySize.get());
+                }
+                rt.rollAttemptSucceeded = false;
+                rt.rollAttemptState = null;
+            }
+        }
         float reward = rt.takePendingReward();
         if (rt.hasLastDecision && rt.lastState != null) {
             if (rt.lastAction != DefenseAction.WAIT || reward != 0.0F) {
@@ -115,7 +143,12 @@ public final class DefenseController {
         if (dqnUsable) {
             action = TinyDQN.chooseAction(data.weights, state, allowed, cfg.epsilon.get().floatValue(), maid.getRandom().nextFloat());
         } else {
-            action = RulePolicy.choose(mode, rt);
+            // Rule fallback: gate actions by attack-precursor prediction so it does not spam while idle in combat.
+            // 规则兜底：用攻击前兆预测门控动作，避免接敌但无攻击时不断开窗/翻滚。
+            // Changed 2026-12-17:21-35 / 2026-12-17:21-35 变更。
+            ThreatPredictor.Prediction prediction = mode == TaskMode.MELEE && rt.hostileCount > 0
+                    ? ThreatPredictor.predict(level, maid, rt, now) : null;
+            action = RulePolicy.choose(mode, rt, prediction, now);
         }
 
         int executed = DefenseAction.WAIT;
@@ -142,6 +175,19 @@ public final class DefenseController {
         float[] credits = rt.computeCredits();
         rt.lastCreditA = credits[0];
         rt.lastCreditB = credits[1];
+        if (executed == DefenseAction.PARRY) {
+            rt.parryAttemptActive = true;
+            rt.parryAttemptSucceeded = false;
+            rt.parryAttemptState = state.clone();
+            rt.parryAttemptCreditA = credits[0];
+            rt.parryAttemptCreditB = credits[1];
+        } else if (executed == DefenseAction.ROLL) {
+            rt.rollAttemptActive = true;
+            rt.rollAttemptSucceeded = false;
+            rt.rollAttemptState = state.clone();
+            rt.rollAttemptCreditA = credits[0];
+            rt.rollAttemptCreditB = credits[1];
+        }
 
         if (cfg.trainingEnabled.get() && !rt.trainingInFlight
                 && rt.replay.size() >= cfg.trainBatchSize.get()
@@ -163,6 +209,19 @@ public final class DefenseController {
                     "[MaidEvasion] maid={} mode={} hostiles={} action={} executed={} updates={} reward={}",
                     maid.getId(), mode, rt.hostileCount, action, executed, data.updates, reward);
         }
+    }
+
+    private static void addAttemptPenalty(MaidRuntimeState rt, int action, float[] attemptState,
+                                          float creditA, float creditB, float penalty,
+                                          float[] nextState, MaidEvasionData data, int maxReplaySize) {
+        if (penalty <= 0.0F || attemptState == null || attemptState.length != TinyDQN.INPUT_DIM) {
+            return;
+        }
+        rt.replay.add(new Transition(attemptState, action, -penalty, nextState, creditA, creditB));
+        while (rt.replay.size() > maxReplaySize) {
+            rt.replay.remove(0);
+        }
+        data.totalReward -= penalty;
     }
 
     private static boolean tryRoll(ServerLevel level, EntityMaid maid, MaidRuntimeState rt) {

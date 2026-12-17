@@ -35,6 +35,8 @@ public final class MaidEvasionConfig {
     public final ModConfigSpec.IntValue maxReplaySize;
     public final ModConfigSpec.DoubleValue rewardSuccess;
     public final ModConfigSpec.DoubleValue penaltyDamage;
+    public final ModConfigSpec.DoubleValue penaltyFailedParry;
+    public final ModConfigSpec.DoubleValue penaltyFailedRoll;
     public final ModConfigSpec.BooleanValue reactiveDodgeFallback;
     public final ModConfigSpec.BooleanValue debug;
 
@@ -64,6 +66,13 @@ public final class MaidEvasionConfig {
         penaltyDamage = b.comment("Penalty (positive number) when a slot enemy's hit lands.")
                 .comment("槽位内敌人命中时扣除的惩罚（填正数）。")
                 .defineInRange("penalty_damage", 1.0, 0.0, 100.0);
+        // Added 2026-12-17:21-20 / 2026-12-17:21-20 新增。
+        penaltyFailedParry = b.comment("Penalty when a parry window opened by the AI closes without a successful parry.")
+                .comment("AI 开启的弹反窗口关闭且未成功弹反时的惩罚。")
+                .defineInRange("penalty_failed_parry", 0.5, 0.0, 100.0);
+        penaltyFailedRoll = b.comment("Penalty when an AI-started roll ends without converting into a dodge (kept small).")
+                .comment("AI 发起的翻滚未转为闪避结束时的小额惩罚（刻意低于弹反）。")
+                .defineInRange("penalty_failed_roll", 0.1, 0.0, 100.0);
         reactiveDodgeFallback = b.comment("If DQN is not active, try a roll on incoming living damage for ranged/non-combat maids.")
                 .comment("DQN 未启用时，远程/非战斗女仆在受到活体来袭伤害瞬间尝试翻滚兜底。")
                 .define("reactive_dodge_fallback", true);
