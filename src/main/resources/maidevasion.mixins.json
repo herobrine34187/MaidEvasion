@@ -1,0 +1,12 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "herobrine34187.maidevasion.mixin",
+  "compatibilityLevel": "JAVA_17",
+  "mixins": [
+    "MaidBrainMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

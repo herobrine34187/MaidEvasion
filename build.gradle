@@ -1,0 +1,113 @@
+plugins {
+    id 'java-library'
+    id 'net.neoforged.moddev' version '2.0.144'
+    id 'idea'
+}
+
+version = mod_version
+group = mod_group_id
+
+base {
+    archivesName = mod_id
+}
+
+java.toolchain.languageVersion = JavaLanguageVersion.of(21)
+
+neoForge {
+    version = project.neo_version
+
+    parchment {
+        mappingsVersion = project.parchment_mappings_version
+        minecraftVersion = project.parchment_minecraft_version
+    }
+
+    runs {
+        client {
+            client()
+        }
+        server {
+            server()
+            programArgument '--nogui'
+        }
+        data {
+            data()
+            programArguments.addAll '--mod', project.mod_id, '--all', '--output',
+                    file('src/generated/resources/').getAbsolutePath(),
+                    '--existing', file('src/main/resources/').getAbsolutePath()
+        }
+        configureEach {
+            systemProperty 'forge.logging.markers', 'REGISTRIES'
+            logLevel = org.slf4j.event.Level.DEBUG
+        }
+    }
+
+    mods {
+        "${mod_id}" {
+            sourceSet(sourceSets.main)
+        }
+    }
+}
+
+// P1 / P2 are hard dependencies taken from sibling build outputs (build P1, then P2 first).
+// P1 / P2 为硬依赖，取自同级项目的构建产物（需先构建 P1，再构建 P2）。
+// Created 2026-12-17:00-30 / 2026-12-17:00-30 创建。
+def coreJars = fileTree('../EvasionStuntCore/build/libs') {
+    include '*.jar'
+    exclude '*-sources.jar', '*-javadoc.jar'
+}
+def parryJars = fileTree('../EvasionAndParryStunt/build/libs') {
+    include '*.jar'
+    exclude '*-sources.jar', '*-javadoc.jar'
+}
+
+// Touhou Little Maid is a hard dependency. The local test-instance jar is used for compilation/dev runs.
+// 车万女仆为硬依赖；编译与开发运行使用本机测试实例中的 jar。
+// Created 2026-12-17:00-30 / 2026-12-17:00-30 创建。
+def tlmJarPath = providers.gradleProperty('tlm_jar_path')
+        .orElse('D:/game/mc/.minecraft/versions/1.21.1-NeoForge/mods/touhoulittlemaid-1.5.4-neoforge-mc1.21.1.jar')
+        .get()
+def tlmJar = files(tlmJarPath)
+
+dependencies {
+    compileOnly coreJars
+    compileOnly parryJars
+    runtimeOnly coreJars
+    runtimeOnly parryJars
+    compileOnly tlmJar
+    runtimeOnly tlmJar
+}
+
+var generateModMetadata = tasks.register("generateModMetadata", ProcessResources) {
+    var replaceProperties = [
+            minecraft_version      : minecraft_version,
+            minecraft_version_range: minecraft_version_range,
+            neo_version            : neo_version,
+            loader_version_range   : loader_version_range,
+            mod_id                 : mod_id,
+            mod_name               : mod_name,
+            mod_license            : mod_license,
+            mod_version            : mod_version,
+            mod_authors            : mod_authors,
+            mod_description        : mod_description,
+            core_version_range     : core_version_range,
+            p2_version_range       : p2_version_range,
+            tlm_version_range      : tlm_version_range,
+    ]
+    inputs.properties replaceProperties
+    expand replaceProperties
+    from "src/main/templates"
+    into "build/generated/sources/modMetadata"
+}
+sourceSets.main.resources.srcDir generateModMetadata
+neoForge.ideSyncTask generateModMetadata
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+}
+
+idea {
+    module {
+        downloadSources = true
+        downloadJavadoc = true
+    }
+}

@@ -1,0 +1,62 @@
+[signals]
+	#Master switch for stunt signal dispatch.
+	#特技信号分发总开关。
+	enabled = true
+
+[invulnerability]
+	#Master switch for the invulnerability mechanism.
+	#无敌帧机制总开关。
+	enabled = true
+	#Comma separated damage type tags that ignore invulnerability.
+	#Example: minecraft:bypasses_invulnerability
+	#忽略无敌的伤害类型标签，逗号分隔。
+	bypass_tags = "minecraft:bypasses_invulnerability"
+	#Safety valve: cap for a single grant (ticks).
+	#安全阀：单次授予的最大刻数。
+	# Default: 200
+	# Range: 1 ~ 72000
+	max_ticks = 200
+
+[effects]
+	#Master switch for visual effects.
+	#特效总开关。
+	enabled = true
+	#Hard cap of concurrent afterimage ghosts (performance).
+	#同时存在的残影实例上限（性能）。
+	# Default: 32
+	# Range: 0 ~ 512
+	afterimage_max_instances = 32
+	#0 = off, 1 = position+yaw, 2 = include limb pose.
+	#0=关，1=位置+朝向，2=含四肢姿态。
+	# Default: 2
+	# Range: 0 ~ 2
+	afterimage_quality = 2
+	#Do not draw afterimage ghosts closer than this many blocks to the camera (0 disables).
+	#残影与相机距离小于该值（格）时不绘制；0 表示关闭此裁剪。
+	# Default: 0.5
+	# Range: 0.0 ~ 16.0
+	afterimage_min_distance = 0.5
+	#Radius (blocks) for breakwind particle broadcast. Sound range comes from the
+	#sound event's own volume rule (16 blocks, or 16 x volume above 1.0).
+	#破风粒子的广播半径（方块）。音效范围由音效自带的音量规则决定（16 格，音量 >1 时为 16×volume）。
+	# Default: 48
+	# Range: 1 ~ 256
+	broadcast_radius = 48
+	#Play the breakwind sound layer. Turning this off keeps particles, rings and
+	#screen effects; each spec can still silence its own sound with "sound": "none".
+	#是否播放破风音效层。关掉后粒子、环、屏幕特效照常；
+	#单个规格仍可用 "sound": "none" 自行静音。
+	breakwind_sound = true
+
+[security]
+	#Allow client-side stunt reports. Keep false for server authority.
+	#是否允许客户端上报特技事实。服务端权威请保持 false。
+	allow_client_report = false
+
+[events]
+	#Post IncomingDamageCancelledEvent (and the script event StuntEvents.avoided) when an
+	#incoming damage event was cancelled, so integrations can recognise a dodged hit.
+	#The library's own invulnerability cancellations are reported with byEvasionStuntCore = true.
+	#当一次来袭伤害被取消时，是否派发 IncomingDamageCancelledEvent（以及脚本事件 StuntEvents.avoided），
+	#供接入方识别「这一下被躲开了」。本库自己无敌帧造成的取消会带 byEvasionStuntCore = true。
+	report_cancelled_damage = true

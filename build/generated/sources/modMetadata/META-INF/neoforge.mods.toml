@@ -1,0 +1,48 @@
+modLoader = "javafml"
+loaderVersion = "[4,)"
+license = "MIT"
+
+[[mods]]
+modId = "maidevasion"
+version = "0.1.0"
+displayName = "Maid Evasion"
+authors = "Herobrine34187"
+description = '''Maid AI defence addon for Touhou Little Maid: rule-based / Tiny DQN driven parry and roll decisions through EvasionAndParryStunt.'''
+
+[[mixins]]
+config = "maidevasion.mixins.json"
+
+[[dependencies.maidevasion]]
+modId = "neoforge"
+type = "required"
+versionRange = "[21.1.248,)"
+ordering = "NONE"
+side = "BOTH"
+
+[[dependencies.maidevasion]]
+modId = "minecraft"
+type = "required"
+versionRange = "[1.21.1,1.21.2)"
+ordering = "NONE"
+side = "BOTH"
+
+[[dependencies.maidevasion]]
+modId = "evasionstuntcore"
+type = "required"
+versionRange = "[0.1,1.0)"
+ordering = "AFTER"
+side = "BOTH"
+
+[[dependencies.maidevasion]]
+modId = "evasionandparrystunt"
+type = "required"
+versionRange = "[0.1,1.0)"
+ordering = "AFTER"
+side = "BOTH"
+
+[[dependencies.maidevasion]]
+modId = "touhou_little_maid"
+type = "required"
+versionRange = "[1.5.4,1.6)"
+ordering = "AFTER"
+side = "BOTH"
